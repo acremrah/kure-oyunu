@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KÜRE">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07111d">
+<title>KÜRE — Curious & Genius Strateji Oyunu</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07111d;
+  --surface: #0d1f30;
+  --board-bg: #0a1726;
+  --cell-border: #1a3048;
+  --purple: #8b3fd9;
+  --purple-hl: #c084fc;
+  --orange: #e06020;
+  --orange-hl: #f97316;
+  --gold: #f59e0b;
+  --green: #22c55e;
+  --text: #dce8f5;
+  --dim: #4a6280;
+  --selected-bg: rgba(245,158,11,0.28);
+  --valid-bg: rgba(34,197,94,0.18);
+  --last-bg: rgba(100,180,255,0.13);
+  --capture-flash: rgba(255,80,80,0.55);
+  /* iPad sizing */
+  --board-size: min(88vw, 88vh, 560px);
+  --cell-gap: 4px;
+  --cell-radius: 10px;
+}
+
+/* ── TABLET ── */
+@media (min-width: 700px) {
+  :root {
+    --board-size: min(72vw, 80vh, 680px);
+    --cell-gap: 5px;
+    --cell-radius: 12px;
+  }
+}
+@media (min-width: 900px) {
+  :root {
+    --board-size: min(60vw, 85vh, 700px);
+    --cell-gap: 6px;
+    --cell-radius: 14px;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse at 15% 10%, rgba(139,63,217,.14) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(224,96,32,.10) 0%, transparent 55%);
+  color: var(--text);
+  font-family: 'Josefin Sans', sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 
+           max(12px, env(safe-area-inset-right)) 
+           max(32px, env(safe-area-inset-bottom)) 
+           max(12px, env(safe-area-inset-left));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ════ TABLET WIDE LAYOUT ════ */
+@media (min-width: 700px) {
+  body {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    padding: 20px;
+  }
+}
+
+/* ── LEFT PANEL (tablet) ── */
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+@media (min-width: 700px) {
+  .left-panel {
+    width: 220px;
+    min-width: 200px;
+    justify-content: center;
+    align-items: flex-end;
+    padding-right: 24px;
+    gap: 0;
+  }
+}
+@media (min-width: 900px) {
+  .left-panel { width: 260px; padding-right: 32px; }
+}
+
+/* ── RIGHT PANEL (tablet) ── */
+.right-panel {
+  display: none;
+}
+@media (min-width: 700px) {
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    width: 220px;
+    min-width: 200px;
+    padding-left: 24px;
+    gap: 14px;
+  }
+}
+@media (min-width: 900px) {
+  .right-panel { width: 260px; padding-left: 32px; }
+}
+
+/* ── CENTER (board column) ── */
+.center-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ── HEADER ── */
+header {
+  text-align: center;
+  margin-bottom: 12px;
+}
+@media (min-width: 700px) {
+  header { margin-bottom: 20px; }
+}
+h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  background: linear-gradient(135deg, var(--purple-hl) 0%, #e8baff 45%, var(--orange-hl) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+}
+.subtitle {
+  font-size: clamp(.62rem, 1.5vw, .8rem);
+  letter-spacing: .22em;
+  color: var(--dim);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* ── MODE / DIFF BARS ── */
+.diff-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.diff-label {
+  font-size: clamp(.65rem, 1.4vw, .78rem);
+  letter-spacing: .12em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.diff-btn {
+  padding: clamp(6px,1.2vw,9px) clamp(14px,2.5vw,22px);
+  border-radius: 20px;
+  border: 1px solid var(--cell-border);
+  background: var(--surface);
+  color: var(--dim);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: clamp(.68rem, 1.4vw, .82rem);
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: all .2s;
+  touch-action: manipulation;
+}
+.diff-btn:hover:not(.active) { border-color: var(--dim); color: var(--text); }
+.diff-btn.active[id="diff-1"] { border-color: var(--green); color: var(--green); background: rgba(34,197,94,.1); }
+.diff-btn.active[id="diff-2"] { border-color: var(--gold); color: var(--gold); background: rgba(245,158,11,.1); }
+.diff-btn.active[id="diff-3"] { border-color: #ef4444; color: #f87171; background: rgba(239,68,68,.1); }
+
+.mode-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mode-btn {
+  padding: clamp(7px,1.3vw,11px) clamp(16px,2.8vw,26px);
+  border-radius: 30px;
+  border: 1px solid var(--cell-border);
+  background: var(--surface);
+  color: var(--dim);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: clamp(.72rem, 1.4vw, .9rem);
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: all .2s;
+  touch-action: manipulation;
+}
+.mode-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(245,158,11,.1); }
+.mode-btn:hover:not(.active) { border-color: var(--dim); color: var(--text); }
+
+/* ── SCORE PANEL (mobile: horizontal strip) ── */
+.score-panel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--cell-border);
+  border-radius: 18px;
+  padding: 14px 24px;
+  width: min(460px, 96vw);
+  box-shadow: 0 4px 20px rgba(0,0,0,.3);
+}
+/* Tablet: score panel becomes vertical card */
+@media (min-width: 700px) {
+  .score-panel {
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    padding: 20px 16px;
+    margin-bottom: 0;
+  }
+  .vs-divider {
+    margin: 10px 0;
+  }
+}
+
+.player-score {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.player-score.active-turn .player-label { filter: brightness(1.5); }
+.player-score.active-turn .piece-icon   { animation: pulse 1.4s infinite; }
+
+@keyframes pulse {
+  0%,100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(255,255,255,.2); }
+  50%      { transform: scale(1.14); box-shadow: 0 0 0 8px rgba(255,255,255,0); }
+}
+
+.piece-icon {
+  width: clamp(32px,5vw,48px);
+  height: clamp(32px,5vw,48px);
+  border-radius: 50%;
+  transition: all .3s;
+}
+.piece-icon.purple {
+  background: radial-gradient(circle at 35% 30%, #e8b4ff, #9333ea, #2e0060);
+  box-shadow: 0 4px 16px rgba(147,51,234,.75);
+}
+.piece-icon.orange {
+  background: radial-gradient(circle at 35% 30%, #fed7aa, #f97316, #7c2d12);
+  box-shadow: 0 4px 16px rgba(249,115,22,.75);
+}
+.player-label {
+  font-size: clamp(.65rem, 1.3vw, .82rem);
+  letter-spacing: .18em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.capture-count {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 700;
+}
+.capture-count.purple-text { color: var(--purple-hl); }
+.capture-count.orange-text { color: var(--orange-hl); }
+.vs-divider {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(.65rem, 1.2vw, .8rem);
+  letter-spacing: .2em;
+  color: var(--dim);
+}
+.capture-pips { display: flex; gap: 5px; align-items: center; }
+.pip {
+  width: clamp(8px,1.2vw,12px);
+  height: clamp(8px,1.2vw,12px);
+  border-radius: 50%;
+  border: 1.5px solid;
+  transition: all .3s;
+}
+.pip.purple-pip { border-color: var(--purple-hl); }
+.pip.purple-pip.filled { background: var(--purple-hl); box-shadow: 0 0 6px var(--purple-hl); }
+.pip.orange-pip { border-color: var(--orange-hl); }
+.pip.orange-pip.filled { background: var(--orange-hl); box-shadow: 0 0 6px var(--orange-hl); }
+
+/* ── TURN INDICATOR ── */
+.turn-bar {
+  font-size: clamp(.72rem, 1.4vw, .9rem);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  padding: clamp(7px,1.2vw,11px) clamp(18px,3vw,28px);
+  border-radius: 24px;
+  border: 1px solid var(--cell-border);
+  transition: all .3s;
+  min-width: 200px;
+  text-align: center;
+}
+.turn-bar.purple-turn  { border-color: var(--purple); color: var(--purple-hl); background: rgba(139,63,217,.1); }
+.turn-bar.orange-turn  { border-color: var(--orange);  color: var(--orange-hl);  background: rgba(224,96,32,.1); }
+.turn-bar.game-over-bar {
+  border-color: var(--gold); color: var(--gold);
+  background: rgba(245,158,11,.1);
+  font-size: clamp(.8rem,1.6vw,1rem);
+  animation: winGlow 1s infinite alternate;
+}
+@keyframes winGlow {
+  from { box-shadow: 0 0 0px var(--gold); }
+  to   { box-shadow: 0 0 22px var(--gold); }
+}
+
+/* ── AI THINKING ── */
+.ai-thinking {
+  font-size: clamp(.62rem,1.2vw,.78rem);
+  letter-spacing: .15em;
+  color: var(--orange);
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity .3s;
+  margin-bottom: 6px;
+  min-height: 14px;
+  text-align: center;
+}
+.ai-thinking.visible { opacity: 1; }
+
+/* ── BOARD ── */
+.board-wrap {
+  position: relative;
+  background: var(--board-bg);
+  border: 2px solid var(--cell-border);
+  border-radius: 16px;
+  padding: clamp(6px,1.2vw,12px);
+  box-shadow: 0 12px 60px rgba(0,0,0,.55),
+              inset 0 0 40px rgba(0,0,0,.35),
+              0 0 0 1px rgba(255,255,255,.03);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--cell-gap);
+  width: var(--board-size);
+  height: var(--board-size);
+}
+
+/* ── CELLS ── */
+.cell {
+  aspect-ratio: 1;
+  background: var(--surface);
+  border: 1.5px solid var(--cell-border);
+  border-radius: var(--cell-radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background .15s, border-color .15s, transform .12s, box-shadow .15s;
+  touch-action: manipulation;
+  /* Minimum touch target */
+  min-width: 44px;
+  min-height: 44px;
+}
+.cell:active { transform: scale(.94); }
+@media (hover: hover) {
+  .cell:hover { border-color: rgba(100,200,255,.35); background: rgba(255,255,255,.03); }
+}
+.cell.selected {
+  background: var(--selected-bg);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(245,158,11,.35), inset 0 0 12px rgba(245,158,11,.15);
+}
+.cell.valid-move {
+  background: var(--valid-bg);
+  border-color: rgba(34,197,94,.6);
+  cursor: pointer;
+}
+.cell.valid-move::after {
+  content: '';
+  position: absolute;
+  width: 28%; height: 28%;
+  border-radius: 50%;
+  background: rgba(34,197,94,.5);
+  pointer-events: none;
+  animation: validPulse 1.1s infinite;
+}
+@keyframes validPulse {
+  0%,100% { opacity:.6; transform: scale(1); }
+  50%      { opacity:1;  transform: scale(1.3); }
+}
+.cell.last-move { background: var(--last-bg); }
+.cell.captured-flash { animation: capFlash .38s ease-out; }
+@keyframes capFlash {
+  0%   { background: var(--capture-flash); transform: scale(1.18); box-shadow: 0 0 20px rgba(255,80,80,.6); }
+  100% { background: var(--surface); transform: scale(1); box-shadow: none; }
+}
+.cell.start-zone-purple { border-bottom: 2.5px solid rgba(139,63,217,.5); }
+.cell.start-zone-orange { border-top:    2.5px solid rgba(224,96,32,.5); }
+
+/* ── PIECES ── */
+.piece {
+  width: 78%; height: 78%;
+  border-radius: 50%;
+  transition: transform .15s, box-shadow .15s;
+  pointer-events: none;
+  position: relative;
+}
+.piece::after {
+  content: '';
+  position: absolute;
+  top: 10%; left: 24%;
+  width: 30%; height: 20%;
+  border-radius: 50%;
+  background: rgba(255,255,255,.38);
+  pointer-events: none;
+}
+.piece.purple {
+  background: radial-gradient(circle at 38% 32%, #f0c4ff, #a855f7, #3b0764);
+  box-shadow: 0 5px 18px rgba(139,63,217,.8), inset 0 -3px 6px rgba(0,0,0,.35);
+}
+.piece.orange {
+  background: radial-gradient(circle at 38% 32%, #ffd2a0, #f97316, #7c2d12);
+  box-shadow: 0 5px 18px rgba(234,88,12,.8), inset 0 -3px 6px rgba(0,0,0,.35);
+}
+.cell.selected .piece { transform: scale(1.15); filter: brightness(1.15); }
+@media (hover: hover) {
+  .cell:hover .piece { transform: scale(1.07); }
+}
+
+/* ── COL LABELS ── */
+.board-labels {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  width: var(--board-size);
+  padding: 5px clamp(6px,1.2vw,12px) 0;
+}
+.col-label {
+  text-align: center;
+  font-size: clamp(.55rem, 1.1vw, .72rem);
+  letter-spacing: .05em;
+  color: var(--dim);
+}
+
+/* ── CONTROLS ── */
+.controls {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+@media (min-width: 700px) {
+  .controls { flex-direction: column; width: 100%; margin-top: 0; }
+}
+.btn {
+  padding: clamp(10px,1.5vw,14px) clamp(20px,3vw,32px);
+  border-radius: 30px;
+  border: 1px solid var(--cell-border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: clamp(.75rem,1.4vw,.92rem);
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: all .2s;
+  text-transform: uppercase;
+  touch-action: manipulation;
+  width: 100%;
+  text-align: center;
+}
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn:active { transform: scale(.97); }
+.btn.primary { border-color: var(--purple); background: rgba(139,63,217,.15); color: var(--purple-hl); }
+.btn.primary:hover { background: rgba(139,63,217,.3); }
+
+/* ── RIGHT PANEL SECTION HEADERS ── */
+.panel-section-title {
+  font-size: .62rem;
+  letter-spacing: .18em;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  margin-top: 4px;
+}
+
+/* ── RULES OVERLAY ── */
+.rules-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.82);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.rules-overlay.open { display: flex; }
+.rules-card {
+  background: var(--surface);
+  border: 1px solid var(--cell-border);
+  border-radius: 20px;
+  max-width: 520px;
+  width: 100%;
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: 32px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+.rules-card h2 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.1rem,2.5vw,1.5rem);
+  letter-spacing: .15em;
+  margin-bottom: 20px;
+  color: var(--gold);
+}
+.rules-card ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.rules-card li {
+  padding: 11px 16px;
+  background: rgba(255,255,255,.04);
+  border-left: 3px solid var(--purple);
+  border-radius: 0 10px 10px 0;
+  font-size: clamp(.78rem,1.5vw,.9rem);
+  line-height: 1.65;
+  color: rgba(220,232,245,.88);
+}
+.rules-card li:nth-child(2n) { border-left-color: var(--orange); }
+.rules-card .close-btn {
+  margin-top: 22px; width: 100%; padding: 12px;
+  background: rgba(139,63,217,.2);
+  border: 1px solid var(--purple);
+  border-radius: 30px;
+  color: var(--purple-hl);
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: clamp(.78rem,1.4vw,.9rem);
+  letter-spacing: .1em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--cell-border); border-radius: 3px; }
+@media (min-width: 700px) {
+  .mobile-controls { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LEFT PANEL ══ -->
+<div class="left-panel">
+  <header>
+    <h1>KÜRE</h1>
+    <div class="subtitle">Curious &amp; Genius — Strateji Oyunu</div>
+  </header>
+
+  <div class="diff-bar">
+    <span class="diff-label">Zorluk:</span>
+    <button class="diff-btn" id="diff-1" onclick="setDiff(1)">Kolay</button>
+    <button class="diff-btn active" id="diff-2" onclick="setDiff(2)">Orta</button>
+    <button class="diff-btn" id="diff-3" onclick="setDiff(3)">Zor</button>
+  </div>
+  <div class="mode-bar">
+    <button class="mode-btn active" id="pvp-btn" onclick="setMode('pvp')">İki Oyuncu</button>
+    <button class="mode-btn" id="ai-btn" onclick="setMode('ai')">Bilgisayara Karşı</button>
+  </div>
+
+  <div class="score-panel">
+    <div class="player-score" id="purple-score">
+      <div class="piece-icon purple"></div>
+      <div class="player-label">Mor</div>
+      <div class="capture-count purple-text" id="purple-count">0</div>
+      <div class="capture-pips" id="purple-pips"></div>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="player-score" id="orange-score">
+      <div class="piece-icon orange"></div>
+      <div class="player-label">Turuncu</div>
+      <div class="capture-count orange-text" id="orange-count">0</div>
+      <div class="capture-pips" id="orange-pips"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CENTER COLUMN ══ -->
+<div class="center-col">
+  <div class="turn-bar purple-turn" id="turn-bar">Mor'un Sırası</div>
+  <div class="ai-thinking" id="ai-thinking">Bilgisayar düşünüyor...</div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+  <div class="board-labels" id="col-labels"></div>
+</div>
+
+<!-- ══ RIGHT PANEL (tablet only) ══ -->
+<div class="right-panel">
+  <div>
+    <div class="panel-section-title">Kontroller</div>
+    <div class="controls">
+      <button class="btn primary" onclick="newGame()">Yeni Oyun</button>
+      <button class="btn" onclick="document.getElementById('rules-overlay').classList.add('open')">Kurallar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile controls (hidden on tablet) -->
+<div class="controls mobile-controls" style="display:flex">
+  <button class="btn primary" onclick="newGame()">Yeni Oyun</button>
+  <button class="btn" onclick="document.getElementById('rules-overlay').classList.add('open')">Kurallar</button>
+</div>
+
+<!-- RULES MODAL -->
+<div class="rules-overlay" id="rules-overlay">
+  <div class="rules-card">
+    <h2>⚫ KÜRE — Oyun Kuralları</h2>
+    <ul>
+      <li>🎮 <strong>2 kişilik</strong> strateji oyunudur. Sırayla hamle yapılır. Mor oyuncu her zaman ilk başlar.</li>
+      <li>🟣 Her oyuncunun <strong>7 taşı</strong> vardır. Mor: alt sıra (6. sıra), Turuncu: üst sıra (0. sıra).</li>
+      <li>🚀 <strong>Başlangıç sırasındaki</strong> taşlar yalnızca ileri veya çapraz ileri hareket edebilir (sağa/sola gidemez).</li>
+      <li>🔄 Başlangıç sırasından <strong>ayrılan taşlar</strong> ileri, geri ve tüm çaprazlar dahil <strong>6 yönde</strong> hareket edebilir — sağa ve sola <strong>gidemez</strong>. Başlangıç sırasına da <strong>geri dönemez</strong>.</li>
+      <li>⚡ <strong>Ele geçirme:</strong> Rakibin bir taşını yatay, dikey veya çapraz olarak <strong>iki taşının arasına sıkıştırırsan</strong>, o taşı alırsın.</li>
+      <li>🔒 Rakibin başlangıç sırasına en fazla <strong>1 taş</strong> girebilir. İkinci bir taşın girişi engellenir.</li>
+      <li>🚫 Hiçbir yönde (yatay/dikey/çapraz) aynı renkte <strong>4 taş arka arkaya dizilemez</strong> — bu hamleler geçersizdir.</li>
+      <li>🏆 Rakibinin <strong>4 taşını</strong> ele geçiren ilk oyuncu kazanır!</li>
+    </ul>
+    <button class="close-btn" onclick="document.getElementById('rules-overlay').classList.remove('open')">Kapat</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+let board = []; // board[r][c] = null | 'purple' | 'orange'
+let turn = 'purple';
+let selected = null; // {r, c}
+let validMoves = []; // [{r, c}]
+let capturedBy = { purple: 0, orange: 0 };
+let lastMove = null; // {fr, fc, tr, tc}
+let gameOver = false;
+let gameMode = 'pvp'; // 'pvp' | 'ai'
+let aiThinking = false;
+let flashCells = []; // cells to briefly flash on capture
+let aiMoveHistory = []; // last N AI moves for variety/oscillation detection
+let aiDepth = 2; // minimax depth (1=Kolay, 2=Orta, 3=Zor)
+
+const WIN = 4;
+const SIZE = 7;
+const START_ROW = { purple: 6, orange: 0 };
+const FORWARD = { purple: -1, orange: 1 };
+
+// ═══════════════════════════════════════════════
+//  SOUND
+// ═══════════════════════════════════════════════
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  return audioCtx;
+}
+
+// --- Ivory chess-piece click: white noise burst + resonant body tone ---
+function ivoryClick(volume = 0.9, pitch = 1.0) {
+  try {
+    const ctx = getAudioCtx();
+    const t = ctx.currentTime;
+    const dur = 0.055;
+
+    // 1. Sharp noise transient (the "impact" click)
+    const bufLen = ctx.sampleRate * dur;
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      // Heavy concentration of energy in first 2ms, then fast decay
+      const env = Math.exp(-i / (ctx.sampleRate * 0.003));
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+
+    // Bandpass around 2.5 kHz — the "crack" frequency of ivory/hard material
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2500 * pitch;
+    bp.Q.value = 1.8;
+
+    // High-pass to cut low rumble
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 800;
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(volume, t);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    noise.connect(bp);
+    bp.connect(hp);
+    hp.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+    noise.start(t);
+    noise.stop(t + dur);
+
+    // 2. Short resonant body tone (the "clack" resonance of the piece)
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1100 * pitch, t);
+    osc.frequency.exponentialRampToValueAtTime(600 * pitch, t + 0.03);
+
+    const oscGain = ctx.createGain();
+    oscGain.gain.setValueAtTime(volume * 0.35, t);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.04);
+  } catch(e) {}
+}
+
+function playSelect()  { ivoryClick(0.55, 1.05); }
+function playMove()    { ivoryClick(0.85, 1.0);  }
+
+function playCapture() {
+  // Two pieces colliding — slightly lower pitch second hit
+  ivoryClick(0.95, 0.92);
+  setTimeout(() => ivoryClick(0.7, 0.78), 60);
+}
+
+function playWin() {
+  try {
+    const ctx = getAudioCtx();
+    [0, 0.13, 0.26, 0.42].forEach((delay, i) => {
+      const freqs = [440, 554, 659, 880];
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.value = freqs[i];
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.22);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.22);
+    });
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function initBoard() {
+  board = [];
+  for (let r = 0; r < SIZE; r++) {
+    board.push([]);
+    for (let c = 0; c < SIZE; c++) {
+      if (r === 0) board[r].push('orange');
+      else if (r === 6) board[r].push('purple');
+      else board[r].push(null);
+    }
+  }
+}
+
+function newGame() {
+  initBoard();
+  turn = 'purple';
+  selected = null;
+  validMoves = [];
+  capturedBy = { purple: 0, orange: 0 };
+  lastMove = null;
+  gameOver = false;
+  aiThinking = false;
+  flashCells = [];
+  aiMoveHistory = [];
+  render();
+}
+
+function setDiff(d) {
+  aiDepth = d;
+  [1,2,3].forEach(i => document.getElementById('diff-'+i).classList.toggle('active', i===d));
+  if (gameMode === 'ai') newGame();
+}
+
+function setMode(m) {
+  gameMode = m;
+  document.getElementById('pvp-btn').classList.toggle('active', m === 'pvp');
+  document.getElementById('ai-btn').classList.toggle('active', m === 'ai');
+  newGame();
+}
+
+// ═══════════════════════════════════════════════
+//  MOVEMENT
+// ═══════════════════════════════════════════════
+function getValidMoves(r, c) {
+  const color = board[r][c];
+  if (!color) return [];
+  const startRow = START_ROW[color];
+  const fwd = FORWARD[color];
+  const moves = [];
+  let dirs;
+  if (r === startRow) {
+    dirs = [[fwd, -1], [fwd, 0], [fwd, 1]];
+  } else {
+    dirs = [[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]];
+  }
+  for (const [dr, dc] of dirs) {
+    const nr = r + dr, nc = c + dc;
+    if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) continue;
+    if (board[nr][nc] !== null) continue;
+    if (r !== startRow && nr === startRow) continue; // can't return to start
+    // Only one piece allowed in opponent's start row
+    const oppStartRow = START_ROW[color === 'purple' ? 'orange' : 'purple'];
+    if (nr === oppStartRow) {
+      const alreadyThere = board[oppStartRow].some((cell, cc) => cell === color && !(r === oppStartRow && c === cc));
+      if (alreadyThere) continue;
+    }
+    if (!wouldCreate4(r, c, nr, nc, color)) {
+      moves.push({r: nr, c: nc});
+    }
+  }
+  return moves;
+}
+
+// Returns true if moving `color` from (fr,fc) to (tr,tc) is illegal because it would:
+//   (a) create 4+ consecutive in any direction (row, col, diagonal), OR
+//   (b) put 4+ same-color pieces in the destination row (excluding start rows), OR
+//   (c) put 4+ same-color pieces in the destination column
+// Never touches the real board — safe inside minimax.
+function wouldCreate4(fr, fc, tr, tc, color) {
+  // Helper: value of cell (r,c) after the hypothetical move
+  function cell(r, c) {
+    if (r === tr && c === tc) return color;   // destination gets the piece
+    if (r === fr && c === fc) return null;    // source becomes empty
+    return board[r][c];
+  }
+
+  // (a) Check 4+ CONSECUTIVE in all 4 axes through the destination
+  const axes = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr, dc] of axes) {
+    let cnt = 1;
+    let r = tr + dr, c = tc + dc;
+    while (inBounds(r, c) && cell(r, c) === color) { cnt++; r += dr; c += dc; }
+    r = tr - dr; c = tc - dc;
+    while (inBounds(r, c) && cell(r, c) === color) { cnt++; r -= dr; c -= dc; }
+    if (cnt >= 4) return true;
+  }
+
+  // (b) Check total pieces in destination ROW (skip start rows — they begin with 7)
+  const orangeStart = START_ROW.orange, purpleStart = START_ROW.purple;
+  if (tr !== orangeStart && tr !== purpleStart) {
+    let rowCount = 0;
+    for (let c = 0; c < SIZE; c++) {
+      if (cell(tr, c) === color) rowCount++;
+    }
+    if (rowCount >= 4) return true;
+  }
+
+  // (c) Check total pieces in destination COLUMN
+  let colCount = 0;
+  for (let r = 0; r < SIZE; r++) {
+    if (cell(r, tc) === color) colCount++;
+  }
+  if (colCount >= 4) return true;
+
+  return false;
+}
+
+
+// ═══════════════════════════════════════════════
+//  CAPTURE
+// ═══════════════════════════════════════════════
+function checkCaptures(r, c, color) {
+  const opponent = color === 'purple' ? 'orange' : 'purple';
+  const toCapture = new Set();
+  const axes = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr, dc] of axes) {
+    // positive direction
+    const r1p = r+dr, c1p = c+dc, r2p = r+2*dr, c2p = c+2*dc;
+    if (inBounds(r1p,c1p) && inBounds(r2p,c2p) &&
+        board[r1p][c1p] === opponent && board[r2p][c2p] === color) {
+      toCapture.add(`${r1p},${c1p}`);
+    }
+    // negative direction
+    const r1n = r-dr, c1n = c-dc, r2n = r-2*dr, c2n = c-2*dc;
+    if (inBounds(r1n,c1n) && inBounds(r2n,c2n) &&
+        board[r1n][c1n] === opponent && board[r2n][c2n] === color) {
+      toCapture.add(`${r1n},${c1n}`);
+    }
+  }
+  const captured = [];
+  for (const key of toCapture) {
+    const [cr, cc] = key.split(',').map(Number);
+    captured.push({r: cr, c: cc});
+    board[cr][cc] = null;
+  }
+  return captured;
+}
+
+function inBounds(r, c) { return r >= 0 && r < SIZE && c >= 0 && c < SIZE; }
+
+
+// ═══════════════════════════════════════════════
+//  EXECUTE MOVE
+// ═══════════════════════════════════════════════
+function executeMove(fr, fc, tr, tc) {
+  const color = board[fr][fc];
+  board[fr][fc] = null;
+  board[tr][tc] = color;
+  lastMove = {fr, fc, tr, tc};
+  playMove();
+
+  const captured = checkCaptures(tr, tc, color);
+  flashCells = captured.map(x => ({r: x.r, c: x.c}));
+  capturedBy[color] += captured.length;
+  if (captured.length > 0) playCapture();
+
+  selected = null;
+  validMoves = [];
+
+
+  // Check win
+  if (capturedBy[color] >= WIN) {
+    gameOver = true;
+    render();
+    playWin();
+    return;
+  }
+
+  turn = color === 'purple' ? 'orange' : 'purple';
+  render();
+
+  // After render, trigger flash animations
+  setTimeout(() => {
+    flashCells.forEach(({r, c}) => {
+      const el = getCellEl(r, c);
+      if (el) {
+        el.classList.add('captured-flash');
+        setTimeout(() => el.classList.remove('captured-flash'), 400);
+      }
+    });
+    flashCells = [];
+  }, 10);
+
+  // AI turn
+  if (!gameOver && gameMode === 'ai' && turn === 'orange') {
+    aiThinking = true;
+    document.getElementById('ai-thinking').classList.add('visible');
+    setTimeout(() => { makeAIMove(); }, 650);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  CLICK HANDLER
+// ═══════════════════════════════════════════════
+function onCellClick(r, c) {
+  if (gameOver || aiThinking) return;
+  if (gameMode === 'ai' && turn === 'orange') return;
+
+  const cell = board[r][c];
+
+  // If clicking own piece
+  if (cell === turn) {
+    if (selected && selected.r === r && selected.c === c) {
+      selected = null; validMoves = [];
+    } else {
+      selected = {r, c};
+      validMoves = getValidMoves(r, c);
+      playSelect();
+    }
+    render();
+    return;
+  }
+
+  // If clicking valid move
+  if (selected && validMoves.some(m => m.r === r && m.c === c)) {
+    executeMove(selected.r, selected.c, r, c);
+    return;
+  }
+
+  // Otherwise deselect
+  selected = null;
+  validMoves = [];
+  render();
+}
+
+// ═══════════════════════════════════════════════
+//  AI (GREEDY)
+// ═══════════════════════════════════════════════
+function makeAIMove() {
+  aiThinking = false;
+  document.getElementById('ai-thinking').classList.remove('visible');
+  if (gameOver || turn !== 'orange') return;
+
+  const depth = aiDepth; // from difficulty setting
+
+  // Collect all moves for orange
+  const allMoves = getAllMoves('orange');
+  if (allMoves.length === 0) { turn = 'purple'; render(); return; }
+
+  // Shuffle for variety / tie-breaking
+  shuffle(allMoves);
+
+  let best = null, bestScore = -Infinity;
+  for (const mv of allMoves) {
+    // Apply move
+    const caps = applyMove(mv.fr, mv.fc, mv.tr, mv.tc);
+    // Penalize oscillation vs recent history
+    let histPenalty = 0;
+    for (let i = 0; i < aiMoveHistory.length; i++) {
+      const h = aiMoveHistory[i], age = aiMoveHistory.length - i;
+      if (h.fr === mv.fr && h.fc === mv.fc) histPenalty += 50 / age;
+      if (h.fr === mv.tr && h.fc === mv.tc && h.tr === mv.fr && h.tc === mv.fc) histPenalty += 150;
+    }
+    let score;
+    if (capturedBy.orange >= WIN) {
+      score = 100000;
+    } else {
+      score = minimax(depth - 1, -Infinity, Infinity, false) - histPenalty;
+    }
+    undoMove(mv.fr, mv.fc, mv.tr, mv.tc, caps);
+    if (score > bestScore) { bestScore = score; best = mv; }
+  }
+
+  if (best) {
+    aiMoveHistory.push({ fr: best.fr, fc: best.fc, tr: best.tr, tc: best.tc });
+    if (aiMoveHistory.length > 6) aiMoveHistory.shift();
+    executeMove(best.fr, best.fc, best.tr, best.tc);
+  }
+}
+
+// ── MINIMAX WITH ALPHA-BETA PRUNING ──
+function minimax(depth, alpha, beta, isMaximizing) {
+  if (capturedBy.orange >= WIN) return  100000 + depth * 10;
+  if (capturedBy.purple >= WIN) return -100000 - depth * 10;
+  if (depth === 0) return evaluateBoard();
+
+  const color = isMaximizing ? 'orange' : 'purple';
+  const moves = getAllMoves(color);
+  shuffle(moves); // prevents same-path bias
+
+  if (isMaximizing) {
+    let maxScore = -Infinity;
+    for (const mv of moves) {
+      const caps = applyMove(mv.fr, mv.fc, mv.tr, mv.tc);
+      const score = minimax(depth - 1, alpha, beta, false);
+      undoMove(mv.fr, mv.fc, mv.tr, mv.tc, caps);
+      if (score > maxScore) maxScore = score;
+      alpha = Math.max(alpha, score);
+      if (beta <= alpha) break; // beta cut-off
+    }
+    return maxScore;
+  } else {
+    let minScore = Infinity;
+    for (const mv of moves) {
+      const caps = applyMove(mv.fr, mv.fc, mv.tr, mv.tc);
+      const score = minimax(depth - 1, alpha, beta, true);
+      undoMove(mv.fr, mv.fc, mv.tr, mv.tc, caps);
+      if (score < minScore) minScore = score;
+      beta = Math.min(beta, score);
+      if (beta <= alpha) break; // alpha cut-off
+    }
+    return minScore;
+  }
+}
+
+// Apply move on live board, return captured pieces for undo
+// (assumes the move was already validated via getValidMoves)
+function applyMove(fr, fc, tr, tc) {
+  const color = board[fr][fc];
+  board[fr][fc] = null;
+  board[tr][tc] = color;
+  const caps = [];
+  const axes = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr,dc] of axes) {
+    for (const sign of [1,-1]) {
+      const r1=tr+sign*dr, c1=tc+sign*dc, r2=tr+sign*2*dr, c2=tc+sign*2*dc;
+      const opp = color==='orange'?'purple':'orange';
+      if (inBounds(r1,c1)&&inBounds(r2,c2)&&board[r1][c1]===opp&&board[r2][c2]===color) {
+        caps.push({r:r1,c:c1,color:board[r1][c1]});
+        board[r1][c1]=null;
+        capturedBy[color]++;
+      }
+    }
+  }
+  return caps;
+}
+
+function undoMove(fr, fc, tr, tc, caps) {
+  const color = board[tr][tc];
+  board[tr][tc] = null;
+  board[fr][fc] = color;
+  for (const cap of caps) {
+    board[cap.r][cap.c] = cap.color;
+    capturedBy[color]--;
+  }
+}
+
+function getAllMoves(color) {
+  const moves = [];
+  for (let r = 0; r < SIZE; r++)
+    for (let c = 0; c < SIZE; c++)
+      if (board[r][c] === color)
+        for (const m of getValidMoves(r, c))
+          moves.push({fr:r, fc:c, tr:m.r, tc:m.c});
+  return moves;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+
+// ── BOARD EVALUATION ──
+function evaluateBoard() {
+  const axes = [[0,1],[1,0],[1,1],[1,-1]];
+  let score = 0;
+
+  // Capture score
+  score += capturedBy.orange * 300;
+  score -= capturedBy.purple * 300;
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = board[r][c];
+      if (!cell) continue;
+      const sign = cell === 'orange' ? 1 : -1;
+
+      // Forward advancement (orange wants high row, purple wants low row)
+      const advance = cell === 'orange' ? r : (SIZE-1-r);
+      score += sign * advance * 12;
+
+      // Centrality
+      score += sign * (3 - Math.abs(c - 3)) * 5;
+
+      // Mobility: more moves = better
+      score += sign * getValidMoves(r, c).length * 3;
+
+      // Threat: how many opponent pieces can we capture next move?
+      for (const [dr,dc] of axes) {
+        for (const s of [1,-1]) {
+          const r1=r+s*dr, c1=c+s*dc, r2=r+s*2*dr, c2=c+s*2*dc;
+          const opp = cell==='orange'?'purple':'orange';
+          // We sandwich: opp between two of our pieces
+          if (inBounds(r1,c1)&&inBounds(r2,c2)&&board[r1][c1]===opp&&board[r2][c2]===cell)
+            score += sign * 80; // existing sandwich threat
+        }
+      }
+
+      // Penalty: piece is vulnerable (can be sandwiched by opponent next move)
+      const opp = cell==='orange'?'purple':'orange';
+      for (const [dr,dc] of axes) {
+        const rA=r+dr, cA=c+dc, rB=r-dr, cB=c-dc;
+        if (inBounds(rA,cA)&&inBounds(rB,cB)&&board[rA][cA]===opp&&board[rB][cB]===null) score -= sign*60;
+        if (inBounds(rA,cA)&&inBounds(rB,cB)&&board[rB][cB]===opp&&board[rA][cA]===null) score -= sign*60;
+      }
+
+      // Bonus: start-row pieces should move out
+      if (cell==='orange' && r===START_ROW.orange) score -= 20;
+      if (cell==='purple' && r===START_ROW.purple) score += 20;
+    }
+  }
+  return score + Math.random() * 4; // tiny noise breaks perfect ties
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════
+function render() {
+  renderBoard();
+  renderScores();
+  renderTurnBar();
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+
+      // Zone markers
+      if (r === 6) cell.classList.add('start-zone-purple');
+      if (r === 0) cell.classList.add('start-zone-orange');
+
+      // Selected
+      if (selected && selected.r === r && selected.c === c) cell.classList.add('selected');
+      // Valid move
+      if (validMoves.some(m => m.r === r && m.c === c)) cell.classList.add('valid-move');
+      // Last move highlight
+      if (lastMove && ((lastMove.fr===r&&lastMove.fc===c)||(lastMove.tr===r&&lastMove.tc===c))) {
+        if (!cell.classList.contains('selected')) cell.classList.add('last-move');
+      }
+
+      // Piece
+      const piece = board[r][c];
+      if (piece) {
+        const pd = document.createElement('div');
+        pd.className = `piece ${piece}`;
+        cell.appendChild(pd);
+      }
+
+      cell.addEventListener('click', () => onCellClick(r, c));
+      boardEl.appendChild(cell);
+    }
+  }
+
+  // Column labels
+  const labelsEl = document.getElementById('col-labels');
+  labelsEl.innerHTML = '';
+  'ABCDEFG'.split('').forEach(l => {
+    const d = document.createElement('div');
+    d.className = 'col-label';
+    d.textContent = l;
+    labelsEl.appendChild(d);
+  });
+}
+
+function getCellEl(r, c) {
+  return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+}
+
+function renderScores() {
+  document.getElementById('purple-count').textContent = capturedBy.purple;
+  document.getElementById('orange-count').textContent = capturedBy.orange;
+
+  // Pips
+  ['purple','orange'].forEach(color => {
+    const pips = document.getElementById(`${color}-pips`);
+    pips.innerHTML = '';
+    for (let i = 0; i < WIN; i++) {
+      const pip = document.createElement('div');
+      pip.className = `pip ${color}-pip${i < capturedBy[color] ? ' filled' : ''}`;
+      pips.appendChild(pip);
+    }
+  });
+
+  // Active turn highlight
+  document.getElementById('purple-score').classList.toggle('active-turn', turn === 'purple' && !gameOver);
+  document.getElementById('orange-score').classList.toggle('active-turn', turn === 'orange' && !gameOver);
+}
+
+function renderTurnBar() {
+  const bar = document.getElementById('turn-bar');
+  if (gameOver) {
+    const winner = capturedBy.purple >= WIN ? 'Mor' : 'Turuncu';
+    const emoji = capturedBy.purple >= WIN ? '🟣' : '🟠';
+    bar.textContent = `${emoji} ${winner} Kazandı! Tebrikler!`;
+    bar.className = 'turn-bar game-over-bar';
+  } else if (gameMode === 'ai' && turn === 'orange') {
+    bar.textContent = '🤖 Bilgisayar Oynuyor...';
+    bar.className = 'turn-bar orange-turn';
+  } else {
+    const label = turn === 'purple' ? '🟣 Mor\'un Sırası' : '🟠 Turuncu\'nun Sırası';
+    bar.textContent = label;
+    bar.className = `turn-bar ${turn}-turn`;
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════
+newGame();
+</script>
+</body>
+</html>
